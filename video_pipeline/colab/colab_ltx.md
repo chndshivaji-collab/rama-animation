@@ -1,35 +1,66 @@
-# Run LTX-Video free on Google Colab
+# Run LTX-Video free on Google Colab — v2 (low-RAM recipe)
 
-Free Colab gives a T4 GPU (16 GB VRAM) — enough for LTX-Video's 2B model
-in fp16 with CPU offload. Nothing installs on your laptop.
+Free Colab T4 (16 GB VRAM, ~12.7 GB system RAM). LTX-Video's T5-XXL text
+encoder does NOT fit free-Colab RAM in fp16 (~9.5 GB + transformer), so
+this version loads the text encoder in 8-bit. Two past failures are
+addressed here: the Protobuf/SentencePiece tokenizer crash, and the
+"crashed after using all available RAM" OOM.
 
-Open https://colab.research.google.com, create a new notebook, and paste
-the cells below in order. Expect roughly 3-8 minutes per 5 s clip
-(estimate — varies with queue and settings).
+Open https://colab.research.google.com, new notebook, run the cells in
+order. **Cell A ends with a runtime restart — do not skip it.**
 
-Colab sessions disconnect after a few hours: **download your clips as
-soon as they render** (the last cell zips everything).
+## Cell A — fix libraries, then RESTART
 
-## Cell 1 — setup (~2 min)
+```python
+!pip install -q -U protobuf sentencepiece bitsandbytes
+print("Now click: Runtime -> Restart session  (the model cache survives)")
+```
+
+After it prints, use the menu: **Runtime → Restart session**. Do NOT use
+"Disconnect and delete runtime" — that erases the 28 GB model download.
+
+## Cell B — clone + load with 8-bit text encoder
 
 ```python
 !git clone https://github.com/chndshivaji-collab/rama-animation.git
 %cd rama-animation/video_pipeline
-!pip install -q diffusers transformers accelerate imageio-ffmpeg safetensors einops
+
+import gc, torch
+from diffusers import LTXImageToVideoPipeline
+from transformers import T5EncoderModel, BitsAndBytesConfig
+
+gc.collect(); torch.cuda.empty_cache()
+
+text_encoder = T5EncoderModel.from_pretrained(
+    "Lightricks/LTX-Video",
+    subfolder="text_encoder",
+    quantization_config=BitsAndBytesConfig(load_in_8bit=True),
+    dtype=torch.float16,
+)
+
+pipe = LTXImageToVideoPipeline.from_pretrained(
+    "Lightricks/LTX-Video",
+    dtype=torch.float16,
+    text_encoder=text_encoder,
+)
+pipe.enable_model_cpu_offload()
+pipe.vae.enable_tiling()
+print("pipeline ready")
 ```
 
-## Cell 2 — generate the three shots (~10-25 min total)
+Notes:
+- `dtype`, not `torch_dtype` (deprecated in current diffusers).
+- No `device_map` anywhere — it conflicts with the offloader.
+- If loading still crashes with RAM pressure, run `!rm -rf
+  /root/.cache/huggingface/hub/models--Lightricks--LTX-Video/snapshots/*/transformer`
+  is NOT needed — the crash came from the fp16 T5; the 8-bit load above
+  is what fixes it.
+
+## Cell C — generate the three shots (~10-25 min total)
 
 ```python
-import os, torch
-from diffusers import LTXImageToVideoPipeline
+import os
 from diffusers.utils import load_image, export_to_video
-
-# 2B base checkpoint; if Lightricks lists a newer 2B/distilled checkpoint
-# on their HF page, prefer it and verify VRAM still fits the T4.
-pipe = LTXImageToVideoPipeline.from_pretrained(
-    "Lightricks/LTX-Video", torch_dtype=torch.float16)  # T4 has no bf16
-pipe.enable_model_cpu_offload()
 
 NEG = ("worst quality, inconsistent motion, blurry, jittery, distorted, "
        "watermark, text")
@@ -44,7 +75,7 @@ for shot, ref in (("shot1", "assets/refs/shot1_court.png"),
         image=image,
         prompt=prompt,
         negative_prompt=NEG,
-        width=768, height=448,      # multiples of 32; landscape like the refs
+        width=768, height=448,      # multiples of 32
         num_frames=121,             # 121 frames @ 24 fps ~= 5.0 s
         num_inference_steps=40,
         generator=torch.Generator().manual_seed(42),
@@ -53,14 +84,10 @@ for shot, ref in (("shot1", "assets/refs/shot1_court.png"),
     print("done", shot)
 ```
 
-Tips:
-- The prompts in `prompts/shotN.txt` are long and specific on purpose —
-  LTX depends on detailed prompts for coherent motion.
-- If you hit VRAM errors, drop to `width=704, height=384` or
-  `num_frames=97`, and add `pipe.vae.enable_tiling()`.
-- Change the seed per shot for variety; keep it fixed to iterate on one shot.
+If VRAM errors appear here (unlikely after the 8-bit load), drop to
+`width=704, height=384` and `num_frames=97`.
 
-## Cell 3 — download the clips
+## Cell D — download the clips
 
 ```python
 !zip -q clips.zip clips/*.mp4
@@ -68,21 +95,17 @@ from google.colab import files
 files.download("clips.zip")
 ```
 
-## Cell 4 — assemble the finished reel (optional, in Colab)
+## Cell E — assemble (optional, in Colab)
 
 ```python
-!ffmpeg -version > /dev/null 2>&1 || apt-get -qq install -y ffmpeg > /dev/null
-# Place narration wavs in narration/ and music in assets/ if you have them.
-!python3 assemble.py            # portrait 1080x1920
-# For a landscape full video instead, see ../README.md
+!python3 assemble.py
 ```
 
-Or bring `clips.zip` back to your laptop / this chat and the assembly runs
-anywhere.
+Then download `out/reel_1080x1920.mp4`, or bring `clips.zip` back to the
+chat and the assembly/QC happens there.
 
-## Costs and limits
+## If Colab keeps fighting
 
-- Free tier: T4 sessions last a few hours and can disconnect; the queue
-  for GPUs can be long at peak times. Save outputs often.
-- Never enter API keys or personal credentials in Colab notebooks you do
-  not fully understand.
+Plan B needs zero setup: open Hugging Face Spaces (huggingface.co/spaces,
+search "Wan 2.2" or "LTX Video") and generate the three clips in the
+browser on free ZeroGPU, then hand them over for assembly.
