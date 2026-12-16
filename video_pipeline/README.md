@@ -11,8 +11,11 @@ shot list and cost estimate are approved.
     prompts/shotN.txt       image-to-video prompt per shot
     assets/refs/            style/character reference stills (from render_bow_15s)
     narration/              narration script, timings, subtitles.srt
-    generate_shot.py        one shot -> clips/shotN.mp4 (dry | fal | runway)
+    generate_shot.py        one shot -> clips/shotN.mp4 (dry | comfy | fal | runway)
     assemble.py             clips + narration + music + subs -> out/reel_1080x1920.mp4
+
+FREE route: `--provider comfy` renders on your own NVIDIA GPU via a local
+ComfyUI + Wan 2.2 (setup: `comfy/README.md`). No keys, no cost.
 
 ## Order of work (per reel)
 

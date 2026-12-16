@@ -3,6 +3,7 @@
 
 Usage:
     python3 generate_shot.py shot1 --provider dry              # no credits
+    python3 generate_shot.py shot1 --provider comfy            # local GPU, free
     python3 generate_shot.py shot1 --provider fal [--model fal-ai/wan-i2v]
     python3 generate_shot.py shot1 --provider runway [--model gen4_turbo]
 
@@ -127,15 +128,87 @@ def gen_runway(shot, out, dur, model):
             raise SystemExit(f"runway task failed: {t.get('failure')}")
 
 
+def gen_comfy(shot, out, dur, url):
+    """Queue the shot on a LOCAL ComfyUI server (free, your GPU).
+
+    Requires comfy/workflow_api.json — see comfy/README.md. The exported
+    workflow must use the placeholders REF_IMAGE and SHOT_PROMPT.
+    """
+    import json
+    import time
+    import requests
+
+    wf_path = os.path.join(HERE, "comfy", "workflow_api.json")
+    if not os.path.exists(wf_path):
+        raise SystemExit("comfy/workflow_api.json not found — export your "
+                         "Wan 2.2 I2V workflow as API format, see "
+                         "comfy/README.md")
+    with open(wf_path) as f:
+        wf = json.load(f)
+
+    ref_path = os.path.join(HERE, shot["ref"])
+    prompt = open(shot["prompt_file"]).read().strip()
+    up = requests.post(f"{url}/upload/image",
+                       files={"image": open(ref_path, "rb")},
+                       data={"overwrite": "true"}, timeout=60)
+    up.raise_for_status()
+    ref_name = up.json()["name"]
+
+    n_img = n_txt = 0
+    for node in wf.values():
+        inputs = node.get("inputs", {})
+        if inputs.get("image") == "REF_IMAGE":
+            inputs["image"] = ref_name
+            n_img += 1
+        for k, v in list(inputs.items()):
+            if v == "SHOT_PROMPT":
+                inputs[k] = prompt
+                n_txt += 1
+    if n_img != 1 or n_txt < 1:
+        raise SystemExit(
+            f"workflow placeholders wrong: found REF_IMAGE x{n_img}, "
+            f"SHOT_PROMPT x{n_txt} — set them in comfy/workflow_api.json")
+
+    r = requests.post(f"{url}/prompt", json={"prompt": wf}, timeout=60)
+    r.raise_for_status()
+    pid = r.json()["prompt_id"]
+    print(f"[comfy] queued {pid} on {url}; polling (this renders on your GPU)...")
+
+    deadline = time.time() + 3600
+    while time.time() < deadline:
+        time.sleep(10)
+        h = requests.get(f"{url}/history/{pid}", timeout=60).json()
+        entry = h.get(pid)
+        if not entry:
+            continue
+        if entry.get("status", {}).get("status_str") == "error":
+            raise SystemExit(f"ComfyUI reported an error for {pid}")
+        for node_out in entry.get("outputs", {}).values():
+            for key in ("videos", "gifs", "images"):
+                for item in node_out.get(key, []):
+                    params = {"filename": item["filename"],
+                              "subfolder": item.get("subfolder", ""),
+                              "type": item.get("type", "output")}
+                    v = requests.get(f"{url}/view", params=params, timeout=300)
+                    v.raise_for_status()
+                    with open(out, "wb") as f2:
+                        f2.write(v.content)
+                    print("[comfy] wrote", out,
+                          f"({len(v.content) / 1e6:.1f} MB)")
+                    return
+    raise SystemExit("timed out waiting for ComfyUI")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("shot")
     ap.add_argument("--provider", default="dry",
-                    choices=["dry", "fal", "runway"])
+                    choices=["dry", "fal", "runway", "comfy"])
     ap.add_argument("--model", default=None,
                     help="e.g. fal-ai/wan-i2v | gen4_turbo")
     ap.add_argument("--dur", type=float, default=None)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--comfy-url", default="http://127.0.0.1:8188")
     args = ap.parse_args()
 
     shot = shot_by_id(args.shot)
@@ -147,6 +220,8 @@ def main():
         gen_dry(shot, out, dur)
     elif args.provider == "fal":
         gen_fal(shot, out, dur, args.model or "fal-ai/wan-i2v")
+    elif args.provider == "comfy":
+        gen_comfy(shot, out, dur, args.comfy_url)
     else:
         gen_runway(shot, out, dur, args.model or "gen4_turbo")
 
