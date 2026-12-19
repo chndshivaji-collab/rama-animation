@@ -2,6 +2,7 @@ import math
 import os
 import subprocess
 import tempfile
+import urllib.request
 import wave
 
 import imageio_ffmpeg
@@ -319,28 +320,66 @@ def render_frame(frame):
     if index > 0 and local_t < 0.35:
         previous = render_scene(index - 1, ENDS[index - 1] - STARTS[index - 1])
         img = Image.blend(previous, img, ease(local_t / 0.35))
+        flash = math.sin(math.pi * local_t / 0.35) * 0.12
+        img = Image.blend(img, Image.new("RGB", (W, H), GOLD), flash)
     if t < 0.5:
         img = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), img, t / 0.5)
     draw_chrome(img, t)
     return img
 
 
-def add_tone(audio, sr, start, duration, freq, amp, pan=0.0, kind="pluck"):
+SOUNDFONT_DIR = os.path.join(ROOT, "render", "soundfonts")
+SOUNDFONT_URL = "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/gh-pages/FluidR3_GM"
+FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+SAMPLE_CACHE = {}
+
+
+def note_name(midi):
+    return f"{FLAT_NAMES[midi % 12]}{midi // 12 - 1}"
+
+
+def soundfont_sample(instrument, midi):
+    key = (instrument, midi)
+    if key in SAMPLE_CACHE:
+        return SAMPLE_CACHE[key]
+    directory = os.path.join(SOUNDFONT_DIR, instrument)
+    os.makedirs(directory, exist_ok=True)
+    filename = note_name(midi) + ".mp3"
+    path = os.path.join(directory, filename)
+    if not os.path.exists(path):
+        url = f"{SOUNDFONT_URL}/{instrument}/{filename}"
+        with urllib.request.urlopen(url, timeout=30) as response:
+            data = response.read()
+        with open(path, "wb") as output:
+            output.write(data)
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    decoded = subprocess.run(
+        [ff, "-v", "error", "-i", path, "-f", "f32le", "-ac", "1", "-ar", "44100", "-"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    sample = np.frombuffer(decoded, dtype=np.float32).copy()
+    SAMPLE_CACHE[key] = sample
+    return sample
+
+
+def add_sample(audio, sr, sample, start, duration, amp, pan=0.0, kind="pluck"):
     begin = int(start * sr)
     count = min(int(duration * sr), len(audio) - begin)
     if count <= 0:
         return
+    if len(sample) < count:
+        signal = np.tile(sample, int(np.ceil(count / len(sample))))[:count]
+    else:
+        signal = sample[:count]
     t = np.arange(count, dtype=np.float32) / sr
     if kind == "pad":
-        env = np.sin(np.pi * np.minimum(t / duration, 1.0)) ** 1.5
-        signal = np.sin(2 * np.pi * freq * t) + 0.28 * np.sin(2 * np.pi * freq * 2 * t) + 0.12 * np.sin(2 * np.pi * freq * 3 * t)
-    elif kind == "bass":
-        env = np.exp(-t * 1.4) * np.minimum(t / 0.08, 1.0)
-        signal = np.sin(2 * np.pi * freq * t) + 0.18 * np.sin(2 * np.pi * freq * 2 * t)
+        env = np.minimum(t / 0.6, 1.0) * np.minimum((duration - t) / 0.8, 1.0)
+    elif kind == "hit":
+        env = np.minimum(t / 0.01, 1.0) * np.exp(-t * 1.2)
     else:
-        env = np.exp(-t * 3.2) * np.minimum(t / 0.015, 1.0)
-        signal = np.sin(2 * np.pi * freq * t) + 0.42 * np.sin(2 * np.pi * freq * 2 * t) + 0.16 * np.sin(2 * np.pi * freq * 3 * t)
-    signal = signal * env * amp
+        env = np.minimum(t / 0.01, 1.0) * np.minimum((duration - t) / 0.15, 1.0)
+    signal = signal * np.clip(env, 0, 1) * amp
     left = math.sqrt((1 - pan) / 2)
     right = math.sqrt((1 + pan) / 2)
     audio[begin:begin + count, 0] += signal * left
@@ -351,25 +390,40 @@ def make_music(path):
     sr = 44100
     audio = np.zeros((sr * DURATION, 2), dtype=np.float32)
     chords = [
-        [146.83, 174.61, 220.00],
-        [116.54, 146.83, 174.61],
-        [130.81, 164.81, 196.00],
-        [130.81, 164.81, 196.00],
-        [146.83, 174.61, 220.00],
-        [116.54, 146.83, 174.61],
+        [50, 53, 57],
+        [46, 50, 53],
+        [53, 57, 60],
+        [48, 52, 55],
+        [43, 46, 50],
+        [45, 49, 52],
+    ]
+    basses = [38, 34, 41, 36, 31, 33]
+    melodies = [
+        [74, 77, 76, 72],
+        [74, 77, 81, 79],
+        [72, 76, 77, 76],
+        [71, 74, 76, 74],
+        [70, 74, 77, 74],
+        [73, 76, 79, 76],
     ]
     for ci, chord in enumerate(chords):
         start = ci * 5.0
-        for ni, freq in enumerate(chord):
-            add_tone(audio, sr, start, 5.2, freq, 0.055, pan=(ni - 1) * 0.25, kind="pad")
-            add_tone(audio, sr, start, 5.2, freq * 1.003, 0.025, pan=(1 - ni) * 0.25, kind="pad")
-        add_tone(audio, sr, start, 4.5, chord[0] / 2, 0.12, kind="bass")
+        for ni, note in enumerate(chord):
+            sample = soundfont_sample("string_ensemble_1-mp3", note)
+            add_sample(audio, sr, sample, start, 5.2, 0.055, pan=(ni - 1) * 0.25, kind="pad")
+        bass = soundfont_sample("acoustic_grand_piano-mp3", basses[ci])
+        add_sample(audio, sr, bass, start, 4.5, 0.16)
         for step in range(10):
-            note = chord[(step + ci) % 3] * (2 if step % 4 else 4)
-            add_tone(audio, sr, start + step * 0.5, 1.4, note, 0.075, pan=(-0.45 if step % 2 else 0.45))
-    for i, start in enumerate(STARTS):
-        freq = [587.33, 698.46, 880.00][i % 3]
-        add_tone(audio, sr, start, 1.8, freq, 0.055, pan=0.2)
+            note = chord[(step + ci) % 3] + 12 + (12 if step % 4 == 0 else 0)
+            sample = soundfont_sample("acoustic_grand_piano-mp3", note)
+            add_sample(audio, sr, sample, start + step * 0.5, 1.6, 0.10, pan=(-0.45 if step % 2 else 0.45))
+        for mi, note in enumerate(melodies[ci]):
+            sample = soundfont_sample("acoustic_grand_piano-mp3", note)
+            add_sample(audio, sr, sample, start + 0.25 + mi * 1.25, 1.4, 0.12, pan=0.1)
+    hits = [(0, 38, 0.20), (8, 34, 0.16), (12, 41, 0.12), (16, 36, 0.14), (21, 31, 0.12), (25, 33, 0.16), (28, 38, 0.18)]
+    for start, note, amp in hits:
+        sample = soundfont_sample("timpani-mp3", note)
+        add_sample(audio, sr, sample, start, 2.5, amp, kind="hit")
     fade_in = np.minimum(np.arange(len(audio)) / (sr * 1.0), 1.0)
     fade_out = np.minimum((len(audio) - np.arange(len(audio))) / (sr * 2.0), 1.0)
     audio *= (fade_in * fade_out)[:, None]

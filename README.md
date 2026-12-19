@@ -23,8 +23,9 @@ The scripts regenerate their MP4 files (edit colors, pacing or text in
 
 ## Overthinking Short
 
-Music-only vertical Short with an original character and synthesized instrumental
-soundtrack. Narration is replaced by on-screen text.
+Music-only vertical Short with an original character and an original FluidR3
+SoundFont instrumental. Narration is replaced by on-screen text. SoundFont
+attribution is in [render/SOUNDFONT_NOTICES.md](render/SOUNDFONT_NOTICES.md).
 
 Download: [overthinking_off_30s.mp4](https://github.com/chndshivaji-collab/rama-animation/raw/main/overthinking_off_30s.mp4)
 
