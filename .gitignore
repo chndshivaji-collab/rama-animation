@@ -1,0 +1,7 @@
+
+video_pipeline/out/
+video_pipeline/clips/
+video_pipeline/.env
+preview/
+__pycache__/
+*.pyc
