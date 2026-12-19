@@ -14,9 +14,24 @@ Download: [rama_walk_30s.mp4](https://github.com/chndshivaji-collab/rama-animati
 ## Re-rendering
 
 ```bash
-pip install pillow imageio-ffmpeg matplotlib
+pip install pillow imageio-ffmpeg matplotlib numpy
 python3 render/render.py
 ```
 
-The script regenerates `rama_walk_30s.mp4` (edit colors, pacing or text in
-`render/render.py`).
+The scripts regenerate their MP4 files (edit colors, pacing or text in
+`render/`).
+
+## Overthinking Short
+
+Music-only vertical Short with an original character and synthesized instrumental
+soundtrack. Narration is replaced by on-screen text.
+
+Download: [overthinking_off_30s.mp4](https://github.com/chndshivaji-collab/rama-animation/raw/main/overthinking_off_30s.mp4)
+
+- Duration: 30.00 s
+- Resolution: 1080x1920 @ 24 fps
+- Codec: H.264 (yuv420p) + AAC stereo, ~2.6 MB
+
+```bash
+python3 render/overthinking_off.py
+```
