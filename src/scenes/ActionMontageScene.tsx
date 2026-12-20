@@ -37,7 +37,7 @@ export const ActionMontageScene = () => {
         ) : null}
         {frame >= 210 && frame < 300 ? (
           <>
-            <Character pose="pushup" headband style={{ position: "absolute", left: 390, top: 900 }} />
+            <Character pose="pushup" headband breathe style={{ position: "absolute", left: 390, top: 900 }} />
             <KineticText top={300} fontSize={110} style={{ fontFamily: bebasFont }}>REP {rep}</KineticText>
           </>
         ) : null}
