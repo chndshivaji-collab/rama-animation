@@ -1,0 +1,343 @@
+{
+  "narrator_habit": [
+    {
+      "word": "He",
+      "start": 0.0,
+      "end": 0.24
+    },
+    {
+      "word": "believed",
+      "start": 0.24,
+      "end": 0.54
+    },
+    {
+      "word": "that",
+      "start": 0.54,
+      "end": 0.74
+    },
+    {
+      "word": "voice",
+      "start": 0.74,
+      "end": 0.98
+    },
+    {
+      "word": "for",
+      "start": 0.98,
+      "end": 1.2
+    },
+    {
+      "word": "a",
+      "start": 1.2,
+      "end": 1.3
+    },
+    {
+      "word": "whole",
+      "start": 1.3,
+      "end": 1.44
+    },
+    {
+      "word": "year.",
+      "start": 1.44,
+      "end": 1.66
+    },
+    {
+      "word": "But",
+      "start": 1.84,
+      "end": 1.92
+    },
+    {
+      "word": "that",
+      "start": 1.92,
+      "end": 2.08
+    },
+    {
+      "word": "voice",
+      "start": 2.08,
+      "end": 2.34
+    },
+    {
+      "word": "was",
+      "start": 2.34,
+      "end": 2.52
+    },
+    {
+      "word": "never",
+      "start": 2.52,
+      "end": 2.68
+    },
+    {
+      "word": "him.",
+      "start": 2.68,
+      "end": 2.96
+    },
+    {
+      "word": "It",
+      "start": 3.14,
+      "end": 3.22
+    },
+    {
+      "word": "was",
+      "start": 3.22,
+      "end": 3.34
+    },
+    {
+      "word": "only",
+      "start": 3.34,
+      "end": 3.58
+    },
+    {
+      "word": "a",
+      "start": 3.58,
+      "end": 3.68
+    },
+    {
+      "word": "habit.",
+      "start": 3.68,
+      "end": 3.82
+    },
+    {
+      "word": "And",
+      "start": 4.06,
+      "end": 4.16
+    },
+    {
+      "word": "habits",
+      "start": 4.16,
+      "end": 4.42
+    },
+    {
+      "word": "can",
+      "start": 4.42,
+      "end": 4.6
+    },
+    {
+      "word": "be",
+      "start": 4.6,
+      "end": 4.76
+    },
+    {
+      "word": "changed.",
+      "start": 4.76,
+      "end": 5.12
+    }
+  ],
+  "narrator_motivation": [
+    {
+      "word": "Motivation",
+      "start": 0.0,
+      "end": 0.78
+    },
+    {
+      "word": "starts",
+      "start": 0.78,
+      "end": 1.14
+    },
+    {
+      "word": "you.",
+      "start": 1.14,
+      "end": 1.42
+    },
+    {
+      "word": "Habit",
+      "start": 1.64,
+      "end": 2.0
+    },
+    {
+      "word": "carries",
+      "start": 2.0,
+      "end": 2.38
+    },
+    {
+      "word": "you.",
+      "start": 2.38,
+      "end": 2.74
+    }
+  ],
+  "narrator_smaller": [
+    {
+      "word": "The",
+      "start": 0.0,
+      "end": 0.28
+    },
+    {
+      "word": "voice",
+      "start": 0.28,
+      "end": 0.6
+    },
+    {
+      "word": "is",
+      "start": 0.6,
+      "end": 0.76
+    },
+    {
+      "word": "still",
+      "start": 0.76,
+      "end": 1.04
+    },
+    {
+      "word": "there.",
+      "start": 1.04,
+      "end": 1.32
+    },
+    {
+      "word": "It",
+      "start": 1.48,
+      "end": 1.54
+    },
+    {
+      "word": "just",
+      "start": 1.54,
+      "end": 1.76
+    },
+    {
+      "word": "gets",
+      "start": 1.76,
+      "end": 2.06
+    },
+    {
+      "word": "smaller",
+      "start": 2.06,
+      "end": 2.54
+    },
+    {
+      "word": "every",
+      "start": 2.54,
+      "end": 2.88
+    },
+    {
+      "word": "day.",
+      "start": 2.88,
+      "end": 3.14
+    }
+  ],
+  "narrator_wins": [
+    {
+      "word": "Which",
+      "start": 0.0,
+      "end": 0.48
+    },
+    {
+      "word": "voice",
+      "start": 0.48,
+      "end": 0.76
+    },
+    {
+      "word": "wins",
+      "start": 0.76,
+      "end": 1.06
+    },
+    {
+      "word": "today?",
+      "start": 1.06,
+      "end": 1.36
+    }
+  ],
+  "shadow_ahead": [
+    {
+      "word": "Everyone",
+      "start": 0.0,
+      "end": 0.7
+    },
+    {
+      "word": "is",
+      "start": 0.7,
+      "end": 0.92
+    },
+    {
+      "word": "ahead",
+      "start": 0.92,
+      "end": 1.12
+    },
+    {
+      "word": "of",
+      "start": 1.12,
+      "end": 1.38
+    },
+    {
+      "word": "you.",
+      "start": 1.38,
+      "end": 1.56
+    },
+    {
+      "word": "Why",
+      "start": 1.8,
+      "end": 1.96
+    },
+    {
+      "word": "bother?",
+      "start": 1.96,
+      "end": 2.34
+    }
+  ],
+  "shadow_monday": [
+    {
+      "word": "Start",
+      "start": 0.0,
+      "end": 0.6
+    },
+    {
+      "word": "on",
+      "start": 0.6,
+      "end": 0.78
+    },
+    {
+      "word": "Monday.",
+      "start": 0.78,
+      "end": 1.12
+    }
+  ],
+  "shadow_ten": [
+    {
+      "word": "Just",
+      "start": 0.0,
+      "end": 0.56
+    },
+    {
+      "word": "ten",
+      "start": 0.56,
+      "end": 0.92
+    },
+    {
+      "word": "more",
+      "start": 0.92,
+      "end": 1.26
+    },
+    {
+      "word": "minutes.",
+      "start": 1.26,
+      "end": 1.62
+    }
+  ],
+  "shadow_who": [
+    {
+      "word": "This",
+      "start": 0.0,
+      "end": 0.48
+    },
+    {
+      "word": "is",
+      "start": 0.48,
+      "end": 0.68
+    },
+    {
+      "word": "just",
+      "start": 0.68,
+      "end": 1.02
+    },
+    {
+      "word": "who",
+      "start": 1.02,
+      "end": 1.4
+    },
+    {
+      "word": "you",
+      "start": 1.4,
+      "end": 1.62
+    },
+    {
+      "word": "are.",
+      "start": 1.62,
+      "end": 1.86
+    }
+  ]
+}

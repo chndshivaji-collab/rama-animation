@@ -5,3 +5,7 @@ video_pipeline/.env
 preview/
 __pycache__/
 *.pyc
+/node_modules/
+/dist/
+/.env
+/out/
